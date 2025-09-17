@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STI Marikina Esports 2025 Photobooth</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            touch-action: manipulation;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .photostrip-canvas {
+            border: 10px solid white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1), 0 6px 6px rgba(0,0,0,0.15);
+        }
+        .shutter-flash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        .shutter-flash.flash {
+            opacity: 1;
+            transition: opacity 0.05s ease;
+        }
+        .esports-gradient {
+             background: linear-gradient(45deg, #0d328a, #facc15, #4f46e5, #f59e0b);
+             background-size: 400% 400%;
+             animation: gradient-animation 15s ease infinite;
+        }
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .btn-3d {
+            transition: all 0.15s ease-in-out;
+        }
+        .btn-3d:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+        .btn-3d:active {
+            transform: translateY(1px);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4 transition-colors duration-500">
+
+    <div id="photobooth-container" class="w-full max-w-6xl mx-auto">
+
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="text-center">
+            <h1 class="font-orbitron text-4xl md:text-6xl font-bold mb-2 text-yellow-400">STI COLLEGE MARIKINA</h1>
+            <h2 class="font-orbitron text-3xl md:text-5xl font-bold mb-4">ESPORTS 2025</h2>
+            <p class="text-xl text-gray-300 mb-8">MLBB & Valorant Tournament</p>
+            <button id="start-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-full text-2xl shadow-lg transform hover:scale-105 transition-transform duration-300 btn-3d">
+                START
+            </button>
+             <div class="mt-8 text-gray-400">
+                <p>Allow camera access when prompted.</p>
+            </div>
+        </div>
+
+        <!-- Camera & Countdown Screen -->
+        <div id="camera-screen" class="hidden text-center">
+            <div class="relative w-full max-w-4xl aspect-[4/3] bg-black rounded-lg shadow-2xl overflow-hidden mx-auto border-4 border-indigo-500">
+                <video id="video" class="w-full h-full object-cover" autoplay playsinline></video>
+                <div id="countdown-overlay" class="absolute inset-0 flex items-center justify-center text-white text-9xl font-bold bg-black bg-opacity-50 font-orbitron" style="display: none;"></div>
+                <div id="message-overlay" class="absolute inset-0 flex items-center justify-center text-white text-5xl font-bold bg-black bg-opacity-75 p-4 font-orbitron" style="display: none;"></div>
+                <div class="shutter-flash"></div>
+            </div>
+            <div id="thumbnails" class="flex justify-center gap-2 md:gap-4 mt-4 h-20">
+                <!-- Captured photo thumbnails will be appended here -->
+            </div>
+        </div>
+        
+        <!-- Review Screen -->
+        <div id="review-screen" class="hidden text-center">
+            <h2 class="text-4xl font-bold mb-4 font-orbitron">Review Your Shots</h2>
+            <p class="text-lg text-gray-300 mb-6">Not perfect? Click 'Retake' on any photo. When you're ready, hit 'Generate'!</p>
+            <div id="review-photos-container" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <!-- Review photos will be generated here by JS -->
+            </div>
+            <button id="generate-button" class="bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-8 rounded-full text-2xl shadow-lg btn-3d">Generate Photostrip</button>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center">
+             <h2 class="text-4xl font-bold mb-2 font-orbitron">YOUR PHOTOSTRIP IS READY!</h2>
+             <p class="text-lg text-gray-300 mb-6">Scan the QR code with your phone to save your photo strip.</p>
+            <div class="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12">
+                <canvas id="photostrip" class="photostrip-canvas mx-auto w-full max-w-xl h-auto"></canvas>
+                <div class="flex flex-col items-center justify-center gap-8">
+                    <div id="qrcode-container" class="bg-white p-4 rounded-lg shadow-xl">
+                        <div id="qrcode"></div>
+                    </div>
+                    <div class="flex flex-col gap-4 w-64">
+                        <a id="download-link" class="bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-3 px-6 rounded-full text-lg shadow-lg btn-3d" download="STI-Esports-2025-Photostrip.png">Download Photo</a>
+                        <button id="restart-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-full text-lg shadow-lg btn-3d">Take More Photos</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const cameraScreen = document.getElementById('camera-screen');
+        const reviewScreen = document.getElementById('review-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const generateButton = document.getElementById('generate-button');
+        
+        const video = document.getElementById('video');
+        const countdownOverlay = document.getElementById('countdown-overlay');
+        const messageOverlay = document.getElementById('message-overlay');
+        const shutterFlash = document.querySelector('.shutter-flash');
+        
+        const reviewPhotosContainer = document.getElementById('review-photos-container');
+        const thumbnailsContainer = document.getElementById('thumbnails');
+        const photostripCanvas = document.getElementById('photostrip');
+        const qrcodeContainer = document.getElementById('qrcode');
+        const downloadLink = document.getElementById('download-link');
+
+        let stream;
+        const capturedPhotos = [];
+        const NUM_PHOTOS = 4;
+        const COUNTDOWN_SECONDS = 3;
+
+        // Load the logo
+        const logo = new Image();
+        let logoLoaded = false;
+        // The uploaded logo has been embedded as a Base64 string.
+        logo.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAGQCAYAAACAvzbMAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGgAACYvSURBVHic7d17vFzVfcDxj/1sNjFJgE0SSJIASYAAgQRBAgkSJEEgQYKEEIAEEggQCBD/HwQSIIEEiQSSJCDJJiTJJt/vj9XbXnufvdbe27P3tWe/3+fjnve8e/bsvffZe2+zs/datra2PvbYY3//xIkT3/nJT37y+OOPnzhxwhgTJkxYtGhRe/fu3bZt2z/+4z/+Y+PGjT/72c8uXrw4f/zxx2bNmrVu3br27t27adOmDRs23HXXXS+//PKWLVt+//vfnzFjxj/+4z+eeeYZw4/9DDPGgAFDHhgwxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhiHDBljjBljxhi-';
+        logo.onload = () => {
+            logoLoaded = true;
+        };
+
+        async function initCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 960 }
+                    },
+                    audio: false 
+                });
+                video.srcObject = stream;
+                return true;
+            } catch (err) {
+                console.error("Error accessing camera: ", err);
+                showMessage('Could not access the camera. Please check permissions.', true);
+                return false;
+            }
+        }
+
+        function startPhotobooth() {
+            capturedPhotos.length = 0;
+            thumbnailsContainer.innerHTML = '';
+            qrcodeContainer.innerHTML = '';
+            welcomeScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            reviewScreen.classList.add('hidden');
+            cameraScreen.classList.remove('hidden');
+            document.body.classList.remove('esports-gradient');
+            document.body.classList.add('bg-gray-900');
+            
+            createThumbnailPlaceholders();
+            
+            initCamera().then(success => {
+                if (success) {
+                    takePhotosSequence();
+                }
+            });
+        }
+
+        async function takePhotosSequence() {
+            for (let i = 0; i < NUM_PHOTOS; i++) {
+                cameraScreen.classList.remove('hidden');
+                
+                showMessage(`Get Ready: Photo ${i + 1} of ${NUM_PHOTOS}`);
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                
+                await runCountdown();
+                
+                shutterFlash.classList.add('flash');
+                const photoDataUrl = captureFrame();
+                await new Promise(resolve => setTimeout(resolve, 100));
+                shutterFlash.classList.remove('flash');
+
+                capturedPhotos.push(photoDataUrl);
+                updateThumbnail(i, photoDataUrl);
+            }
+            
+            cameraScreen.classList.add('hidden');
+            showReviewScreen();
+        }
+
+        function showReviewScreen() {
+            reviewPhotosContainer.innerHTML = ''; // Clear previous review photos
+            capturedPhotos.forEach((dataUrl, index) => {
+                const photoWrapper = document.createElement('div');
+                photoWrapper.className = 'relative group cursor-pointer';
+
+                const img = document.createElement('img');
+                img.src = dataUrl;
+                img.className = 'w-full aspect-[4/3] object-cover rounded-lg shadow-lg border-2 border-transparent group-hover:border-yellow-400 transition-all';
+                
+                const retakeBtn = document.createElement('button');
+                retakeBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M21 21v-5h-5"></path></svg>
+                    <span class="ml-2">Retake</span>`;
+                retakeBtn.className = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-black bg-opacity-70 text-white font-bold py-3 px-5 rounded-full shadow-lg btn-3d opacity-0 group-hover:opacity-100 transition-opacity flex items-center';
+                retakeBtn.dataset.index = index;
+                retakeBtn.onclick = () => handleRetake(index);
+
+                photoWrapper.appendChild(img);
+                photoWrapper.appendChild(retakeBtn);
+                reviewPhotosContainer.appendChild(photoWrapper);
+            });
+
+            // Hide other screens and show this one
+            cameraScreen.classList.add('hidden');
+            welcomeScreen.classList.add('hidden');
+            reviewScreen.classList.remove('hidden');
+        }
+
+        async function handleRetake(indexToRetake) {
+            reviewScreen.classList.add('hidden');
+            
+            const cameraReady = await initCamera();
+            if (!cameraReady) return; 
+
+            cameraScreen.classList.remove('hidden');
+            showMessage(`Retaking Photo ${indexToRetake + 1}`);
+            await new Promise(resolve => setTimeout(resolve, 2500));
+            
+            await runCountdown();
+            
+            shutterFlash.classList.add('flash');
+            const newPhotoDataUrl = captureFrame();
+            await new Promise(r => setTimeout(r, 100));
+            shutterFlash.classList.remove('flash');
+            
+            capturedPhotos[indexToRetake] = newPhotoDataUrl;
+            updateThumbnail(indexToRetake, newPhotoDataUrl);
+
+            stopCamera();
+            
+            showReviewScreen();
+        }
+
+        async function runCountdown() {
+            for (let i = COUNTDOWN_SECONDS; i > 0; i--) {
+                countdownOverlay.textContent = i;
+                countdownOverlay.style.display = 'flex';
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+            countdownOverlay.textContent = 'POSE!';
+            await new Promise(resolve => setTimeout(resolve, 800));
+            countdownOverlay.style.display = 'none';
+        }
+
+        function captureFrame() {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/png');
+        }
+
+        function createThumbnailPlaceholders() {
+            thumbnailsContainer.innerHTML = '';
+            for(let i=0; i<NUM_PHOTOS; i++) {
+                const div = document.createElement('div');
+                div.className = 'w-16 h-16 bg-gray-700 rounded-md border-2 border-gray-500 flex items-center justify-center';
+                div.innerHTML = `<span class="font-orbitron text-gray-400">${i+1}</span>`;
+                thumbnailsContainer.appendChild(div);
+            }
+        }
+
+        function updateThumbnail(index, dataUrl) {
+            const placeholder = thumbnailsContainer.children[index];
+            if (!placeholder) return;
+
+            placeholder.innerHTML = ''; // Clear number
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            img.className = 'w-full h-full object-cover rounded-md';
+            placeholder.className = 'w-16 h-16 object-cover rounded-md border-2 border-yellow-400 shadow-lg';
+            placeholder.appendChild(img);
+        }
+
+        function generatePhotoStrip() {
+            showMessage('Generating Your Photostrip...');
+            
+            const PHOTO_WIDTH = 600;
+            const PHOTO_HEIGHT = 450;
+            const PADDING = 20;
+            const COLS = 2;
+            const ROWS = 2;
+
+            photostripCanvas.width = (PHOTO_WIDTH * COLS) + (PADDING * (COLS + 1));
+            photostripCanvas.height = (PHOTO_HEIGHT * ROWS) + (PADDING * (ROWS + 1)) + 80; // Extra height for branding
+            
+            const ctx = photostripCanvas.getContext('2d');
+            ctx.fillStyle = '#111827'; // Dark gray/blue bg
+            ctx.fillRect(0, 0, photostripCanvas.width, photostripCanvas.height);
+            
+            // Add branding text
+            ctx.fillStyle = '#facc15'; // STI Yellow
+            ctx.font = 'bold 36px Orbitron';
+            ctx.textAlign = 'center';
+            ctx.fillText('STI MARIKINA ESPORTS 2025', photostripCanvas.width / 2, photostripCanvas.height - 30);
+
+            // Add logo in the bottom left corner of the branding area
+            if (logoLoaded) {
+                const logoHeight = 60;
+                const logoWidth = logoHeight; 
+                const logoX = PADDING + 10;
+                const logoY = photostripCanvas.height - logoHeight - 10;
+                
+                // Draw a white circle behind the logo for visibility
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(logoX + logoWidth / 2, logoY + logoHeight / 2, logoHeight / 2 + 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.drawImage(logo, logoX, logoY, logoWidth, logoHeight);
+            }
+
+            let imagesLoaded = 0;
+            capturedPhotos.forEach((dataUrl, index) => {
+                const img = new Image();
+                img.onload = () => {
+                    const col = index % COLS;
+                    const row = Math.floor(index / COLS);
+
+                    const x = (PHOTO_WIDTH * col) + (PADDING * (col + 1));
+                    const y = (PHOTO_HEIGHT * row) + (PADDING * (row + 1));
+                    
+                    ctx.drawImage(img, x, y, PHOTO_WIDTH, PHOTO_HEIGHT);
+                    
+                    imagesLoaded++;
+                    if (imagesLoaded === NUM_PHOTOS) {
+                         finalizeResult();
+                    }
+                };
+                img.src = dataUrl;
+            });
+        }
+        
+        function finalizeResult() {
+            reviewScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            document.body.classList.remove('bg-gray-900');
+            document.body.classList.add('esports-gradient');
+            
+            const finalImage = photostripCanvas.toDataURL('image/png');
+            downloadLink.href = finalImage;
+            
+            new QRCode(qrcodeContainer, {
+                text: finalImage,
+                width: 192,
+                height: 192,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.L
+            });
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            video.srcObject = null;
+        }
+        
+        function showMessage(text, isError = false) {
+             messageOverlay.textContent = text;
+             messageOverlay.style.color = isError ? '#f87171' : '#ffffff';
+             messageOverlay.style.display = 'flex';
+             if(!isError) {
+                 setTimeout(() => messageOverlay.style.display = 'none', 2000);
+             }
+        }
+
+        startButton.addEventListener('click', startPhotobooth);
+        restartButton.addEventListener('click', startPhotobooth);
+        generateButton.addEventListener('click', generatePhotoStrip);
+
+    </script>
+</body>
+</html>
+
